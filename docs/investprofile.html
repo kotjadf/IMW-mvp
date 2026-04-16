@@ -1,0 +1,977 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>InvestProfile — Умный подбор</title>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+/* ═══════════════════════ RESET & ROOT ═══════════════════════ */
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+:root{
+  --bg:#080C14;
+  --bg2:#0E1525;
+  --card:#131D30;
+  --card2:#192236;
+  --gold:#D4A853;
+  --gold2:#F0C97A;
+  --blue:#3D8EF0;
+  --teal:#38C9A0;
+  --coral:#E8614A;
+  --lavender:#9B7FE8;
+  --text:#F0F2F8;
+  --sub:#9AA3B8;
+  --faint:#3A4560;
+  --ff-d:'Cormorant Garamond',Georgia,serif;
+  --ff-b:'Outfit',system-ui,sans-serif;
+}
+html,body{height:100%;overflow:hidden}
+body{
+  font-family:var(--ff-b);
+  background:var(--bg);
+  color:var(--text);
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:relative;
+}
+
+/* ═══════════════════════ BG DECOR ═══════════════════════ */
+.bg-orb{
+  position:fixed;pointer-events:none;border-radius:50%;filter:blur(80px);
+  animation:orbDrift 12s ease-in-out infinite alternate;
+}
+.bg-orb1{width:400px;height:400px;top:-120px;left:-100px;background:radial-gradient(circle,rgba(61,142,240,.12),transparent 70%)}
+.bg-orb2{width:350px;height:350px;bottom:-100px;right:-80px;background:radial-gradient(circle,rgba(212,168,83,.1),transparent 70%);animation-delay:-6s}
+.bg-grid{
+  position:fixed;inset:0;pointer-events:none;opacity:.04;
+  background-image:linear-gradient(var(--faint) 1px,transparent 1px),linear-gradient(90deg,var(--faint) 1px,transparent 1px);
+  background-size:40px 40px;
+}
+@keyframes orbDrift{from{transform:translate(0,0) scale(1)}to{transform:translate(30px,20px) scale(1.08)}}
+
+/* ═══════════════════════ PHONE SHELL ═══════════════════════ */
+.phone{
+  position:relative;
+  width:min(390px,100vw);
+  height:min(820px,100dvh);
+  background:var(--bg2);
+  border-radius:min(44px,6vw);
+  overflow:hidden;
+  display:flex;
+  flex-direction:column;
+  box-shadow:0 0 0 1px rgba(255,255,255,.07),0 40px 120px rgba(0,0,0,.7),0 0 80px rgba(61,142,240,.06);
+}
+/* notch */
+.notch{
+  position:absolute;top:0;left:50%;transform:translateX(-50%);
+  width:120px;height:28px;background:var(--bg);
+  border-radius:0 0 18px 18px;z-index:100;
+}
+
+/* ═══════════════════════ STATUS BAR ═══════════════════════ */
+.status{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:38px 26px 0;font-size:12px;font-weight:500;
+  color:var(--sub);letter-spacing:.3px;flex-shrink:0;
+}
+.status-time{font-size:15px;font-weight:600;color:var(--text)}
+.status-icons{display:flex;gap:6px;align-items:center}
+.status-icons svg{width:16px;height:16px;fill:var(--sub)}
+
+/* ═══════════════════════ HEADER ═══════════════════════ */
+.hdr{
+  display:flex;align-items:center;justify-content:space-between;
+  padding:10px 26px 0;flex-shrink:0;
+}
+.logo{
+  font-family:var(--ff-d);font-size:22px;font-weight:700;letter-spacing:-.3px;color:var(--text);
+}
+.logo em{color:var(--gold);font-style:normal}
+.pill-count{
+  font-size:11px;font-weight:600;letter-spacing:1px;
+  padding:5px 12px;border-radius:99px;
+  background:rgba(212,168,83,.12);
+  border:1px solid rgba(212,168,83,.25);
+  color:var(--gold);
+}
+
+/* ═══════════════════════ AXIS STRIP ═══════════════════════ */
+.axis-strip{
+  display:flex;gap:5px;padding:10px 26px 0;flex-shrink:0;overflow-x:auto;
+  scrollbar-width:none;
+}
+.axis-strip::-webkit-scrollbar{display:none}
+.ax{
+  font-size:9px;font-weight:600;letter-spacing:.8px;text-transform:uppercase;
+  padding:4px 9px;border-radius:99px;
+  border:1px solid;white-space:nowrap;
+  opacity:.3;transition:opacity .35s,transform .35s;
+}
+.ax.lit{opacity:1;transform:scale(1.06)}
+.ax-r{color:var(--coral);border-color:rgba(232,97,74,.35)}
+.ax-e{color:var(--blue);border-color:rgba(61,142,240,.35)}
+.ax-g{color:var(--gold);border-color:rgba(212,168,83,.35)}
+.ax-l{color:var(--teal);border-color:rgba(56,201,160,.35)}
+.ax-s{color:var(--lavender);border-color:rgba(155,127,232,.35)}
+
+/* ═══════════════════════ PROGRESS ═══════════════════════ */
+.prog-wrap{padding:10px 26px 0;flex-shrink:0}
+.prog-track{
+  height:3px;background:rgba(255,255,255,.07);
+  border-radius:99px;overflow:hidden;position:relative;
+}
+.prog-fill{
+  height:100%;border-radius:99px;
+  background:linear-gradient(90deg,var(--blue),var(--gold));
+  transition:width .6s cubic-bezier(.34,1.4,.64,1);
+  position:relative;
+}
+.prog-fill::after{
+  content:'';position:absolute;right:0;top:50%;transform:translateY(-50%);
+  width:6px;height:6px;border-radius:50%;
+  background:var(--gold2);box-shadow:0 0 8px var(--gold);
+}
+
+/* ═══════════════════════ CARD STACK AREA ═══════════════════════ */
+.stack-area{
+  flex:1;display:flex;align-items:center;justify-content:center;
+  position:relative;padding:10px 18px;overflow:hidden;
+}
+
+/* shadow cards */
+.sh-card{
+  position:absolute;
+  width:calc(100% - 36px);max-width:354px;
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.06);
+  border-radius:26px;
+  pointer-events:none;transition:all .4s ease;
+}
+.sh1{height:220px;transform:translateY(18px) scale(.94);opacity:.55}
+.sh2{height:220px;transform:translateY(32px) scale(.88);opacity:.28}
+
+/* MAIN CARD */
+.qcard{
+  position:absolute;
+  width:calc(100% - 36px);max-width:354px;
+  background:var(--card);
+  border:1px solid rgba(255,255,255,.08);
+  border-radius:26px;
+  padding:28px 24px 24px;
+  cursor:grab;user-select:none;touch-action:none;
+  will-change:transform;
+  box-shadow:0 16px 60px rgba(0,0,0,.45),0 0 0 1px rgba(255,255,255,.04) inset;
+  transition:box-shadow .2s;
+}
+.qcard::before{
+  content:'';position:absolute;inset:0;border-radius:26px;
+  background:linear-gradient(135deg,rgba(255,255,255,.04) 0%,transparent 60%);
+  pointer-events:none;
+}
+.qcard:active{cursor:grabbing}
+
+/* swipe stamps */
+.stamp{
+  position:absolute;top:24px;
+  font-family:var(--ff-d);font-size:24px;font-weight:700;
+  padding:6px 16px;border-radius:10px;border:2.5px solid;
+  opacity:0;pointer-events:none;transition:opacity .06s;
+  text-transform:uppercase;letter-spacing:1px;
+}
+.stamp-no{
+  left:20px;color:var(--coral);border-color:var(--coral);
+  transform:rotate(-14deg);background:rgba(232,97,74,.1);
+}
+.stamp-yes{
+  right:20px;color:var(--teal);border-color:var(--teal);
+  transform:rotate(14deg);background:rgba(56,201,160,.1);
+}
+
+/* card internals */
+.card-axis{
+  font-size:9px;font-weight:600;letter-spacing:1.4px;text-transform:uppercase;
+  display:flex;align-items:center;gap:8px;margin-bottom:18px;
+}
+.card-axis-line{flex:1;height:1px;background:currentColor;opacity:.2}
+.card-axis-badge{
+  font-size:8px;padding:2px 7px;border-radius:99px;
+  background:rgba(255,255,255,.06);color:var(--sub);
+  border:1px solid rgba(255,255,255,.08);margin-left:4px;
+}
+
+.card-q{
+  font-family:var(--ff-d);
+  font-size:22px;font-weight:600;line-height:1.36;
+  color:var(--text);margin-bottom:22px;min-height:80px;
+}
+
+.card-opts{display:flex;flex-direction:column;gap:8px}
+.opt{
+  display:flex;align-items:center;gap:10px;
+  padding:11px 14px;border-radius:13px;font-size:13px;font-weight:400;
+  border:1px solid rgba(255,255,255,.06);
+  background:rgba(255,255,255,.03);color:var(--sub);
+  transition:all .15s;
+}
+.opt-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
+.opt-no .opt-dot{background:var(--coral)}
+.opt-no{border-left:2px solid rgba(232,97,74,.5)}
+.opt-yes .opt-dot{background:var(--teal)}
+.opt-yes{border-left:2px solid rgba(56,201,160,.5)}
+.opt-key{
+  margin-left:auto;font-size:9px;font-weight:700;letter-spacing:.5px;
+  padding:2px 7px;border-radius:99px;
+  background:rgba(212,168,83,.15);color:var(--gold);
+  border:1px solid rgba(212,168,83,.25);white-space:nowrap;
+}
+
+/* ═══════════════════════ SWIPE GUIDE ═══════════════════════ */
+.guide{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:8px 32px;flex-shrink:0;
+}
+.guide-side{display:flex;flex-direction:column;align-items:center;gap:3px}
+.guide-arrow{
+  font-size:24px;line-height:1;
+  animation:arrowPulse 2s ease-in-out infinite;
+}
+.guide-arrow.no-arrow{animation-delay:0s;color:var(--coral)}
+.guide-arrow.yes-arrow{animation-delay:.4s;color:var(--teal);direction:rtl}
+@keyframes arrowPulse{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(-4px)}}
+.yes-arrow{animation-name:arrowPulseR}
+@keyframes arrowPulseR{0%,100%{opacity:.4;transform:translateX(0)}50%{opacity:1;transform:translateX(4px)}}
+.guide-lbl{font-size:10px;font-weight:600;letter-spacing:.8px}
+.guide-lbl.no-lbl{color:var(--coral)}.guide-lbl.yes-lbl{color:var(--teal)}
+
+.guide-center{text-align:center}
+.guide-qnum{font-size:18px;font-weight:700;font-family:var(--ff-d);color:var(--text)}
+.guide-of{font-size:10px;color:var(--sub);margin-top:1px}
+
+/* ═══════════════════════ ACTION BUTTONS ═══════════════════════ */
+.btn-row{
+  display:flex;justify-content:center;align-items:center;gap:16px;
+  padding:6px 24px 28px;flex-shrink:0;
+}
+.abtn{
+  display:flex;align-items:center;justify-content:center;
+  border:none;cursor:pointer;border-radius:50%;
+  font-size:20px;transition:transform .12s,box-shadow .15s;
+  -webkit-tap-highlight-color:transparent;
+}
+.abtn:active{transform:scale(.86) !important}
+.abtn-no{
+  width:62px;height:62px;
+  background:rgba(232,97,74,.12);
+  box-shadow:0 0 0 1.5px var(--coral),0 8px 24px rgba(232,97,74,.15);
+  color:var(--coral);font-size:22px;
+}
+.abtn-no:hover{background:rgba(232,97,74,.22);box-shadow:0 0 0 1.5px var(--coral),0 10px 30px rgba(232,97,74,.28)}
+.abtn-skip{
+  width:46px;height:46px;
+  background:rgba(255,255,255,.04);
+  box-shadow:0 0 0 1px rgba(255,255,255,.1);
+  color:var(--sub);font-size:16px;
+}
+.abtn-yes{
+  width:62px;height:62px;
+  background:rgba(56,201,160,.12);
+  box-shadow:0 0 0 1.5px var(--teal),0 8px 24px rgba(56,201,160,.15);
+  color:var(--teal);font-size:22px;
+}
+.abtn-yes:hover{background:rgba(56,201,160,.22);box-shadow:0 0 0 1.5px var(--teal),0 10px 30px rgba(56,201,160,.28)}
+
+/* card animation */
+@keyframes cardIn{
+  from{opacity:0;transform:translateY(24px) scale(.94)}
+  to{opacity:1;transform:translateY(0) scale(1)}
+}
+.card-in{animation:cardIn .38s cubic-bezier(.34,1.3,.64,1) both}
+.fly-left{
+  transition:transform .44s cubic-bezier(.55,.05,.1,.9),opacity .3s !important;
+  transform:translateX(-145%) rotate(-28deg) !important;opacity:0;
+}
+.fly-right{
+  transition:transform .44s cubic-bezier(.55,.05,.1,.9),opacity .3s !important;
+  transform:translateX(145%) rotate(28deg) !important;opacity:0;
+}
+
+/* ═══════════════════════ RESULT SCREEN ═══════════════════════ */
+.result-screen{
+  position:absolute;inset:0;z-index:200;
+  background:var(--bg2);overflow-y:auto;
+  display:flex;flex-direction:column;align-items:center;
+  padding:52px 22px 32px;
+  opacity:0;pointer-events:none;
+  transform:translateY(40px);
+  transition:opacity .5s cubic-bezier(.4,0,.2,1),transform .5s cubic-bezier(.4,0,.2,1);
+  scrollbar-width:none;
+}
+.result-screen::-webkit-scrollbar{display:none}
+.result-screen.visible{opacity:1;pointer-events:all;transform:translateY(0)}
+
+/* result hero */
+.res-glyph{
+  width:72px;height:72px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  font-size:32px;margin-bottom:14px;
+  position:relative;
+}
+.res-glyph::after{
+  content:'';position:absolute;inset:-3px;border-radius:50%;
+  border:1.5px solid;opacity:.35;
+  animation:glyphSpin 8s linear infinite;
+}
+@keyframes glyphSpin{to{transform:rotate(360deg)}}
+@keyframes glyphPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.res-glyph svg{animation:glyphPulse 3s ease-in-out infinite}
+
+.res-label{
+  font-size:9px;font-weight:700;letter-spacing:2px;text-transform:uppercase;
+  margin-bottom:4px;
+}
+.res-title{
+  font-family:var(--ff-d);font-size:30px;font-weight:700;
+  text-align:center;line-height:1.2;margin-bottom:20px;
+}
+
+/* score ring */
+.score-ring-wrap{position:relative;width:110px;height:110px;margin-bottom:20px}
+.score-ring-wrap svg{width:100%;height:100%}
+.score-center{
+  position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;
+}
+.score-big{font-family:var(--ff-d);font-size:34px;font-weight:700;line-height:1}
+.score-max{font-size:11px;color:var(--sub);margin-top:1px}
+
+/* gauges */
+.gauges{width:100%;max-width:340px;margin-bottom:18px}
+.gauge{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.gauge-name{width:68px;font-size:11px;color:var(--sub);text-align:right;flex-shrink:0}
+.gauge-track{flex:1;height:6px;background:rgba(255,255,255,.06);border-radius:99px;overflow:hidden}
+.gauge-bar{height:100%;border-radius:99px;width:0;transition:width 1.3s cubic-bezier(.34,1.1,.64,1)}
+.gauge-pct{width:32px;font-size:11px;font-weight:600;text-align:right;flex-shrink:0}
+
+/* 2-col stat cards */
+.stat-row{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%;max-width:340px;margin-bottom:16px}
+.scard{
+  background:var(--card);border:1px solid rgba(255,255,255,.07);
+  border-radius:14px;padding:14px 12px;text-align:center;
+}
+.scard-v{font-family:var(--ff-d);font-size:20px;font-weight:700;color:var(--gold)}
+.scard-l{font-size:10px;color:var(--sub);margin-top:2px;letter-spacing:.3px}
+
+/* passport */
+.passport{
+  width:100%;max-width:340px;
+  background:var(--card);border:1px solid rgba(255,255,255,.07);
+  border-radius:16px;padding:18px;margin-bottom:16px;
+}
+.passport-hd{font-size:9px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--sub);margin-bottom:12px}
+.prow{display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.04);font-size:13px}
+.prow:last-child{border-bottom:none}
+.pk{color:var(--sub)}.pv{color:var(--text);font-weight:500}
+
+/* instruments */
+.inst-block{width:100%;max-width:340px;margin-bottom:20px}
+.inst-hd{font-size:9px;font-weight:700;letter-spacing:1.8px;text-transform:uppercase;color:var(--sub);margin-bottom:10px}
+.inst{
+  display:flex;align-items:center;gap:10px;
+  padding:12px 14px;background:var(--card);
+  border:1px solid rgba(255,255,255,.07);
+  border-radius:13px;margin-bottom:7px;
+  font-size:13px;
+}
+.inst-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.inst-name{flex:1;color:var(--text)}
+.inst-pct{font-size:10px;font-weight:700;color:var(--gold);white-space:nowrap}
+.inst-bar-wrap{position:absolute;bottom:0;left:0;right:0;height:2px;border-radius:99px;background:rgba(255,255,255,.04);overflow:hidden}
+.inst-bar{height:100%;border-radius:99px}
+
+/* restart btn */
+.btn-restart{
+  width:100%;max-width:340px;
+  padding:16px;
+  background:linear-gradient(135deg,rgba(61,142,240,.9),rgba(212,168,83,.9));
+  border:none;border-radius:14px;
+  font-family:var(--ff-b);font-size:15px;font-weight:600;
+  color:#fff;cursor:pointer;
+  transition:opacity .2s,transform .12s;
+  letter-spacing:.3px;
+}
+.btn-restart:active{transform:scale(.97);opacity:.88}
+
+/* ═══════════════════════ INTRO SCREEN ═══════════════════════ */
+.intro-screen{
+  position:absolute;inset:0;z-index:300;
+  background:var(--bg2);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;
+  padding:40px 28px;
+  transition:opacity .5s,transform .5s;
+}
+.intro-screen.gone{opacity:0;pointer-events:none;transform:scale(.96)}
+
+.intro-logo{font-family:var(--ff-d);font-size:36px;font-weight:700;text-align:center;margin-bottom:6px}
+.intro-logo em{color:var(--gold);font-style:normal}
+.intro-sub{font-size:13px;color:var(--sub);text-align:center;margin-bottom:40px;line-height:1.6}
+
+.intro-features{width:100%;max-width:300px;margin-bottom:40px}
+.feat{display:flex;align-items:flex-start;gap:12px;margin-bottom:18px}
+.feat-icon{
+  width:36px;height:36px;border-radius:10px;
+  display:flex;align-items:center;justify-content:center;
+  font-size:16px;flex-shrink:0;
+}
+.feat-t{font-size:13px;font-weight:500;color:var(--text);margin-bottom:2px}
+.feat-d{font-size:12px;color:var(--sub);line-height:1.5}
+
+.btn-start{
+  width:100%;max-width:300px;
+  padding:17px;
+  background:linear-gradient(135deg,var(--blue),var(--gold));
+  border:none;border-radius:15px;
+  font-family:var(--ff-b);font-size:15px;font-weight:600;
+  color:#fff;cursor:pointer;letter-spacing:.3px;
+  transition:opacity .15s,transform .12s;
+  box-shadow:0 8px 30px rgba(61,142,240,.25);
+}
+.btn-start:active{transform:scale(.97);opacity:.9}
+.intro-note{font-size:11px;color:var(--sub);margin-top:12px;text-align:center}
+</style>
+</head>
+<body>
+
+<div class="bg-grid"></div>
+<div class="bg-orb bg-orb1"></div>
+<div class="bg-orb bg-orb2"></div>
+
+<div class="phone">
+  <div class="notch"></div>
+
+  <!-- ══ INTRO ══ -->
+  <div class="intro-screen" id="introScreen">
+    <div class="intro-logo">Invest<em>Profile</em></div>
+    <div class="intro-sub">Умный подбор инвестиций<br>для инвесторов из СНГ</div>
+
+    <div class="intro-features">
+      <div class="feat">
+        <div class="feat-icon" style="background:rgba(61,142,240,.15)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#3D8EF0" stroke-width="2" stroke-linecap="round"><path d="M9 19l-7-7 7-7"/><path d="M20 12H2"/></svg>
+        </div>
+        <div><div class="feat-t">Свайп влево / вправо</div><div class="feat-d">Отвечайте жестом — нет или да. Просто и быстро.</div></div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon" style="background:rgba(212,168,83,.12)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#D4A853" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <div><div class="feat-t">15 вопросов — 3 минуты</div><div class="feat-d">Только ключевые параметры. Без лишнего.</div></div>
+      </div>
+      <div class="feat">
+        <div class="feat-icon" style="background:rgba(56,201,160,.12)">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#38C9A0" stroke-width="2" stroke-linecap="round"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+        </div>
+        <div><div class="feat-t">Скоринг по 5 осям</div><div class="feat-d">Риск, опыт, горизонт, ликвидность, капитал.</div></div>
+      </div>
+    </div>
+
+    <button class="btn-start" onclick="startQuiz()">Начать профилирование →</button>
+    <div class="intro-note">← Свайп влево = НЕТ &nbsp;·&nbsp; Свайп вправо = ДА →</div>
+  </div>
+
+  <!-- ══ STATUS BAR ══ -->
+  <div class="status">
+    <div class="status-time" id="clockEl">9:41</div>
+    <div class="status-icons">
+      <svg viewBox="0 0 24 24"><path d="M1 6l5.5 5.5L12 6l5.5 5.5L23 6"/></svg>
+      <svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0114.08 0M1.42 9a16 16 0 0121.16 0M8.53 16.11a6 6 0 016.95 0M12 20h.01"/></svg>
+      <svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="11" rx="2"/><path d="M22 11v3"/></svg>
+    </div>
+  </div>
+
+  <!-- ══ HEADER ══ -->
+  <div class="hdr">
+    <div class="logo">Invest<em>Profile</em></div>
+    <div class="pill-count" id="pillCount">1 / 15</div>
+  </div>
+
+  <!-- ══ AXIS PILLS ══ -->
+  <div class="axis-strip">
+    <div class="ax ax-r" id="ax-risk">Риск</div>
+    <div class="ax ax-e" id="ax-exp">Опыт</div>
+    <div class="ax ax-g" id="ax-goal">Горизонт</div>
+    <div class="ax ax-l" id="ax-liq">Ликвидность</div>
+    <div class="ax ax-s" id="ax-size">Капитал</div>
+  </div>
+
+  <!-- ══ PROGRESS ══ -->
+  <div class="prog-wrap">
+    <div class="prog-track">
+      <div class="prog-fill" id="progFill" style="width:0%"></div>
+    </div>
+  </div>
+
+  <!-- ══ CARD STACK ══ -->
+  <div class="stack-area">
+    <div class="sh-card sh2"></div>
+    <div class="sh-card sh1"></div>
+
+    <div class="qcard" id="qcard">
+      <div class="stamp stamp-no"  id="stampNo">НЕТ</div>
+      <div class="stamp stamp-yes" id="stampYes">ДА</div>
+
+      <div class="card-axis" id="cardAxis">
+        <span id="axisLabel" style="color:var(--gold)">—</span>
+        <span class="card-axis-line"></span>
+        <span class="card-axis-badge" id="axisBadge">КЛЮЧЕВОЙ</span>
+      </div>
+      <div class="card-q" id="cardQ">Загрузка...</div>
+      <div class="card-opts" id="cardOpts"></div>
+    </div>
+  </div>
+
+  <!-- ══ GUIDE ══ -->
+  <div class="guide">
+    <div class="guide-side">
+      <div class="guide-arrow no-arrow">←</div>
+      <div class="guide-lbl no-lbl">НЕТ</div>
+    </div>
+    <div class="guide-center">
+      <div class="guide-qnum" id="guideNum">1</div>
+      <div class="guide-of">из 15</div>
+    </div>
+    <div class="guide-side">
+      <div class="guide-arrow yes-arrow">→</div>
+      <div class="guide-lbl yes-lbl">ДА</div>
+    </div>
+  </div>
+
+  <!-- ══ ACTION BUTTONS ══ -->
+  <div class="btn-row">
+    <button class="abtn abtn-no"   onclick="swipe('no')"   title="Нет">✕</button>
+    <button class="abtn abtn-skip" onclick="swipe('skip')" title="Пропустить">—</button>
+    <button class="abtn abtn-yes"  onclick="swipe('yes')"  title="Да">✓</button>
+  </div>
+
+  <!-- ══ RESULT SCREEN ══ -->
+  <div class="result-screen" id="resultScreen">
+    <div class="res-glyph" id="resGlyph">
+      <svg id="glyphSvg" width="36" height="36" viewBox="0 0 36 36"></svg>
+    </div>
+    <div class="res-label" id="resLabel">Профиль инвестора</div>
+    <div class="res-title" id="resTitle">Умеренный инвестор</div>
+
+    <!-- score ring -->
+    <div class="score-ring-wrap">
+      <svg viewBox="0 0 110 110">
+        <circle cx="55" cy="55" r="46" fill="none" stroke="rgba(255,255,255,.06)" stroke-width="8"/>
+        <circle id="ringCircle" cx="55" cy="55" r="46" fill="none"
+          stroke="url(#ringGrad)" stroke-width="8"
+          stroke-linecap="round" stroke-dasharray="289" stroke-dashoffset="289"
+          transform="rotate(-90 55 55)"
+          style="transition:stroke-dashoffset 1.4s cubic-bezier(.34,1.1,.64,1)"/>
+        <defs>
+          <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
+            <stop offset="0%" stop-color="#3D8EF0"/>
+            <stop offset="100%" stop-color="#D4A853"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="score-center">
+        <div class="score-big" id="scoreBig">0</div>
+        <div class="score-max">/ 100</div>
+      </div>
+    </div>
+
+    <!-- axis gauges -->
+    <div class="gauges">
+      <div class="gauge">
+        <div class="gauge-name">Риск</div>
+        <div class="gauge-track"><div class="gauge-bar" id="gb-risk" style="background:var(--coral)"></div></div>
+        <div class="gauge-pct" id="gp-risk" style="color:var(--coral)">0</div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-name">Опыт</div>
+        <div class="gauge-track"><div class="gauge-bar" id="gb-exp" style="background:var(--blue)"></div></div>
+        <div class="gauge-pct" id="gp-exp" style="color:var(--blue)">0</div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-name">Горизонт</div>
+        <div class="gauge-track"><div class="gauge-bar" id="gb-goal" style="background:var(--gold)"></div></div>
+        <div class="gauge-pct" id="gp-goal" style="color:var(--gold)">0</div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-name">Ликвид.</div>
+        <div class="gauge-track"><div class="gauge-bar" id="gb-liq" style="background:var(--teal)"></div></div>
+        <div class="gauge-pct" id="gp-liq" style="color:var(--teal)">0</div>
+      </div>
+      <div class="gauge">
+        <div class="gauge-name">Капитал</div>
+        <div class="gauge-track"><div class="gauge-bar" id="gb-size" style="background:var(--lavender)"></div></div>
+        <div class="gauge-pct" id="gp-size" style="color:var(--lavender)">0</div>
+      </div>
+    </div>
+
+    <!-- stat cards -->
+    <div class="stat-row">
+      <div class="scard"><div class="scard-v" id="sc-profile">—</div><div class="scard-l">Профиль</div></div>
+      <div class="scard"><div class="scard-v" id="sc-score">—</div><div class="scard-l">Балл</div></div>
+      <div class="scard"><div class="scard-v" id="sc-horizon">—</div><div class="scard-l">Горизонт</div></div>
+      <div class="scard"><div class="scard-v" id="sc-currency">—</div><div class="scard-l">Валюта</div></div>
+    </div>
+
+    <!-- passport -->
+    <div class="passport">
+      <div class="passport-hd">Паспорт инвестора</div>
+      <div id="passportRows"></div>
+    </div>
+
+    <!-- instruments -->
+    <div class="inst-block">
+      <div class="inst-hd">Рекомендуемые инструменты</div>
+      <div id="instList"></div>
+    </div>
+
+    <button class="btn-restart" onclick="restart()">↺ &nbsp;Пройти заново</button>
+  </div>
+</div>
+
+<!-- ══════════════════════ SCRIPT ══════════════════════ -->
+<script>
+/* ─── CLOCK ─── */
+function updateClock(){
+  const n=new Date();
+  document.getElementById('clockEl').textContent=
+    n.getHours()+':'+(n.getMinutes()<10?'0':'')+n.getMinutes();
+}
+updateClock(); setInterval(updateClock,30000);
+
+/* ─── DATA ─── */
+const AXES={
+  risk:{color:'var(--coral)',max:0},
+  exp: {color:'var(--blue)', max:0},
+  goal:{color:'var(--gold)', max:0},
+  liq: {color:'var(--teal)', max:0},
+  size:{color:'var(--lavender)',max:0},
+};
+const AX_NAMES={risk:'Риск',exp:'Опыт',goal:'Горизонт',liq:'Ликвидность',size:'Капитал'};
+const AX_IDS={risk:'ax-risk',exp:'ax-exp',goal:'ax-goal',liq:'ax-liq',size:'ax-size'};
+
+const QS=[
+  {id:'q1', ax:'risk', w:25, key:true,
+   q:'Если портфель просядет на 20% — вы подождёте восстановления и не продадите?',
+   left:'Нет — скорее всего продам или запаникую',
+   right:'Да — буду держать, просадка временна'},
+  {id:'q2', ax:'exp', w:30, key:true,
+   q:'Вы уже инвестировали раньше — в акции, фонды, облигации или недвижимость?',
+   left:'Нет, это мой первый шаг в инвестиции',
+   right:'Да, есть практический опыт'},
+  {id:'q3', ax:'goal', w:30, key:true,
+   q:'Вы готовы вложить деньги на срок от 3 лет без возможности досрочного вывода?',
+   left:'Нет, деньги могут понадобиться раньше',
+   right:'Да, это долгосрочный свободный капитал'},
+  {id:'q4', ax:'size', w:25, key:true,
+   q:'Сумма, готовая к инвестированию прямо сейчас, превышает $5 000?',
+   left:'Нет, у меня менее $5 000',
+   right:'Да, есть $5 000 и более'},
+  {id:'q5', ax:'risk', w:20, key:false,
+   q:'У вас нет крупных кредитов или ипотеки, которые давят на бюджет?',
+   left:'Нет, есть значительные долговые обязательства',
+   right:'Да, долговая нагрузка минимальна'},
+  {id:'q6', ax:'liq', w:30, key:true,
+   q:'Вложенные деньги точно не понадобятся вам в ближайшие 12 месяцев?',
+   left:'Нет, могут внезапно понадобиться',
+   right:'Да, это полностью свободные средства'},
+  {id:'q7', ax:'exp', w:25, key:false,
+   q:'Вы понимаете понятия «диверсификация», «волатильность» и «купонный доход»?',
+   left:'Нет, эти термины мне незнакомы',
+   right:'Да, разбираюсь в базовых понятиях'},
+  {id:'q8', ax:'risk', w:20, key:false,
+   q:'Вы готовы временно потерять до 30% суммы ради высокой долгосрочной доходности?',
+   left:'Нет, максимальная потеря для меня — 10–15%',
+   right:'Да, понимаю: большой риск = большая награда'},
+  {id:'q9', ax:'goal', w:20, key:false,
+   q:'Ваша цель — рост капитала, а не регулярные выплаты (дивиденды / проценты)?',
+   left:'Нет, хочу ежемесячный / квартальный доход',
+   right:'Да, приоритет — долгосрочный рост'},
+  {id:'q10',ax:'size',w:20, key:false,
+   q:'Вы готовы регулярно пополнять инвестиции — хотя бы $100–200 в месяц?',
+   left:'Нет, только единовременный взнос',
+   right:'Да, буду пополнять систематически'},
+  {id:'q11',ax:'liq', w:25, key:false,
+   q:'Для вас НЕ критично продать актив в любой момент?',
+   left:'Нет, ликвидность важна — деньги могут понадобиться',
+   right:'Да, готов к «заморозке» ради лучших условий'},
+  {id:'q12',ax:'exp', w:20, key:false,
+   q:'Вы когда-либо теряли вложенные деньги и всё равно продолжили инвестировать?',
+   left:'Нет (не было потерь, или я тогда бросил)',
+   right:'Да — пережил потери и продолжил'},
+  {id:'q13',ax:'risk',w:15, key:false,
+   q:'Ваш основной доход стабилен и не зависит от рыночной конъюнктуры?',
+   left:'Нет, доход нестабилен (фриланс, бизнес с рисками)',
+   right:'Да, стабильный доход (работа, контракт)'},
+  {id:'q14',ax:'goal',w:15, key:false,
+   q:'Вы рассматриваете инвестиции в зарубежные активы и валюту (USD / EUR)?',
+   left:'Нет, предпочитаю только локальные рынки',
+   right:'Да, готов инвестировать за рубежом'},
+  {id:'q15',ax:'size',w:15, key:false,
+   q:'У вас уже есть финансовая подушка (3–6 мес. расходов) — отдельно от инвестиций?',
+   left:'Нет, подушки пока нет',
+   right:'Да, подушка есть — инвестирую поверх неё'},
+];
+
+QS.forEach(q=>AXES[q.ax].max+=q.w);
+
+/* ─── STATE ─── */
+let cur=0;
+const scores={risk:0,exp:0,goal:0,liq:0,size:0};
+const ans={};
+
+/* ─── INTRO ─── */
+function startQuiz(){
+  document.getElementById('introScreen').classList.add('gone');
+  loadQ(0);
+}
+
+/* ─── LOAD QUESTION ─── */
+function loadQ(i){
+  if(i>=QS.length){showResult();return;}
+  const q=QS[i];
+  /* axis pills */
+  Object.values(AX_IDS).forEach(id=>document.getElementById(id).classList.remove('lit'));
+  document.getElementById(AX_IDS[q.ax]).classList.add('lit');
+  /* axis label */
+  const axEl=document.getElementById('axisLabel');
+  axEl.textContent=AX_NAMES[q.ax];
+  axEl.style.color=AXES[q.ax].color;
+  document.getElementById('axisBadge').textContent=q.key?'КЛЮЧЕВОЙ':'';
+  document.getElementById('axisBadge').style.display=q.key?'inline':'none';
+  /* question */
+  document.getElementById('cardQ').textContent=q.q;
+  /* options */
+  const opts=document.getElementById('cardOpts');
+  opts.innerHTML=`
+    <div class="opt opt-no">
+      <div class="opt-dot"></div>${q.left}
+    </div>
+    <div class="opt opt-yes">
+      <div class="opt-dot"></div>${q.right}
+      ${q.key?'<span class="opt-key">ВЕС ×3</span>':''}
+    </div>`;
+  /* progress */
+  const pct=Math.round(i/QS.length*100);
+  document.getElementById('progFill').style.width=pct+'%';
+  document.getElementById('pillCount').textContent=(i+1)+' / '+QS.length;
+  document.getElementById('guideNum').textContent=i+1;
+  /* animate card in */
+  const card=document.getElementById('qcard');
+  card.classList.remove('fly-left','fly-right','card-in');
+  void card.offsetWidth;
+  card.style.transform='';card.style.transition='';
+  stampNo.style.opacity=0;stampYes.style.opacity=0;
+  card.classList.add('card-in');
+}
+
+/* ─── SWIPE ─── */
+const card=document.getElementById('qcard');
+const stampNo=document.getElementById('stampNo');
+const stampYes=document.getElementById('stampYes');
+
+function swipe(dir){
+  if(cur>=QS.length)return;
+  const q=QS[cur];
+  if(dir==='yes'){ans[q.id]=true;scores[q.ax]+=q.w;card.classList.add('fly-right');}
+  else if(dir==='no'){ans[q.id]=false;card.classList.add('fly-left');}
+  else{ans[q.id]=null;card.classList.add('fly-left');}
+  setTimeout(()=>{
+    card.classList.remove('fly-left','fly-right');
+    cur++;loadQ(cur);
+  },430);
+}
+
+/* ─── DRAG ─── */
+let sx=0,sy=0,cx2=0,dragging=false;
+card.addEventListener('mousedown', ds);
+card.addEventListener('touchstart',ds,{passive:true});
+document.addEventListener('mousemove',dm);
+document.addEventListener('touchmove',dm,{passive:false});
+document.addEventListener('mouseup',de);
+document.addEventListener('touchend',de);
+
+function ds(e){
+  if(cur>=QS.length)return;
+  dragging=true;
+  const p=e.touches?e.touches[0]:e;
+  sx=p.clientX;sy=p.clientY;cx2=0;
+  card.style.transition='none';
+}
+function dm(e){
+  if(!dragging)return;
+  if(e.cancelable)e.preventDefault();
+  const p=e.touches?e.touches[0]:e;
+  cx2=p.clientX-sx;
+  const cy=(p.clientY-sy)*0.1;
+  const rot=cx2*0.07;
+  card.style.transform=`translateX(${cx2}px) translateY(${cy}px) rotate(${rot}deg)`;
+  const ratio=Math.min(Math.abs(cx2)/100,1);
+  if(cx2<-15){stampNo.style.opacity=ratio;stampYes.style.opacity=0;}
+  else if(cx2>15){stampYes.style.opacity=ratio;stampNo.style.opacity=0;}
+  else{stampNo.style.opacity=0;stampYes.style.opacity=0;}
+}
+function de(){
+  if(!dragging)return;dragging=false;
+  const thr=85;
+  if(cx2<-thr)swipe('no');
+  else if(cx2>thr)swipe('yes');
+  else{
+    card.style.transition='transform .4s cubic-bezier(.34,1.56,.64,1)';
+    card.style.transform='';
+    stampNo.style.opacity=0;stampYes.style.opacity=0;
+  }
+}
+
+document.addEventListener('keydown',e=>{
+  if(e.key==='ArrowLeft') swipe('no');
+  if(e.key==='ArrowRight')swipe('yes');
+  if(e.key==='ArrowDown'||e.key===' ')swipe('skip');
+});
+
+/* ─── SCORING ENGINE ─── */
+function pct(ax){return Math.round(scores[ax]/AXES[ax].max*100);}
+
+function classify(){
+  const r=pct('risk'),e=pct('exp'),g=pct('goal'),l=pct('liq'),s=pct('size');
+  const total=Math.round(r*.30+e*.20+g*.25+l*.15+s*.10);
+  let type,emoji,color,ringColor;
+  if(total>=70&&r>=60&&e>=50){
+    type='Агрессивный';emoji='🚀';color='var(--coral)';ringColor='#E8614A';
+  }else if(total>=45){
+    type='Умеренный';emoji='⚖️';color='var(--gold)';ringColor='#D4A853';
+  }else{
+    type='Консервативный';emoji='🛡️';color='var(--teal)';ringColor='#38C9A0';
+  }
+  return{total,type,emoji,color,ringColor,r,e,g,l,s};
+}
+
+function getInstruments(p){
+  const all=[
+    {name:'Государственные облигации (ОФЗ)',color:'#38C9A0',
+     cond:()=>true,score:100-p.r+p.l*.5},
+    {name:'Корпоративные облигации (инв. рейтинг)',color:'#3D8EF0',
+     cond:()=>p.total>=30,score:(100-p.r)*.5+p.e*.3},
+    {name:'Дивидендные акции / ETF на дивиденды',color:'#D4A853',
+     cond:()=>p.total>=45&&p.g>=40,score:p.g*.4+p.r*.35},
+    {name:'Широкий рынок ETF (S&P 500, MSCI World)',color:'#9B7FE8',
+     cond:()=>p.total>=50&&p.g>=50,score:p.g*.5+p.e*.3},
+    {name:'Акции роста / отраслевые ETF',color:'#F0A050',
+     cond:()=>p.r>=55&&p.e>=40&&p.g>=50,score:p.r*.5+p.e*.3},
+    {name:'Недвижимость / REIT фонды',color:'#E8614A',
+     cond:()=>p.s>=50&&p.l>=40,score:p.s*.4+p.l*.3},
+    {name:'Pre-IPO / высокорисковые активы',color:'#F06080',
+     cond:()=>p.r>=70&&p.e>=60&&p.s>=60,score:p.r*.6+p.e*.2},
+  ];
+  return all.filter(i=>i.cond()).sort((a,b)=>b.score-a.score).slice(0,4);
+}
+
+/* ─── SHOW RESULT ─── */
+function showResult(){
+  document.getElementById('progFill').style.width='100%';
+  const p=classify();
+
+  /* glyph */
+  const g=document.getElementById('resGlyph');
+  g.style.background=`${p.ringColor}22`;
+  g.style.boxShadow=`0 0 0 1.5px ${p.ringColor}55`;
+  g.querySelector('::after');
+  document.getElementById('glyphSvg').innerHTML=emojiSvg(p.emoji);
+
+  document.getElementById('resLabel').textContent='Профиль инвестора';
+  document.getElementById('resLabel').style.color=p.color;
+  document.getElementById('resTitle').textContent=p.type+' инвестор';
+
+  /* score ring animation */
+  setTimeout(()=>{
+    const circ=289;
+    const offset=circ-(circ*p.total/100);
+    document.getElementById('ringCircle').style.strokeDashoffset=offset;
+    animCount('scoreBig',0,p.total,1200);
+  },350);
+
+  /* gauges */
+  setTimeout(()=>{
+    setGauge('risk',p.r);setGauge('exp',p.e);
+    setGauge('goal',p.g);setGauge('liq',p.l);setGauge('size',p.s);
+  },400);
+
+  /* stat cards */
+  const profShort=p.total>=70?'Агресс.':p.total>=45?'Умерен.':'Консерв.';
+  document.getElementById('sc-profile').textContent=profShort;
+  document.getElementById('sc-score').textContent=p.total+'/100';
+  document.getElementById('sc-horizon').textContent=ans.q3?'3–7 лет':ans.q6?'1–3 года':'< 1 года';
+  document.getElementById('sc-currency').textContent=ans.q14?'USD/EUR':'Местная';
+
+  /* passport */
+  const rows=[
+    ['Тип инвестора',p.type],
+    ['Опыт',p.e>=60?'Продвинутый':p.e>=30?'Начинающий':'Новичок'],
+    ['Ликвидность',ans.q6&&ans.q11?'Низкая (ОК)':'Должна быть высокой'],
+    ['Стартовая сумма',ans.q4?'> $5,000':'< $5,000'],
+    ['Пополнение',ans.q10?'Регулярно':'Единовременно'],
+    ['Зарубежные активы',ans.q14?'Готов':'Только локальные'],
+    ['Долговая нагрузка',ans.q5?'Минимальная':'Присутствует'],
+    ['Горизонт',ans.q3?'3+ лет':ans.q6?'1–3 года':'< 1 года'],
+  ];
+  document.getElementById('passportRows').innerHTML=rows.map(([k,v])=>
+    `<div class="prow"><span class="pk">${k}</span><span class="pv">${v}</span></div>`
+  ).join('');
+
+  /* instruments */
+  const inst=getInstruments(p);
+  document.getElementById('instList').innerHTML=inst.map(item=>{
+    const m=Math.min(98,58+Math.round(item.score/3.2));
+    return `<div class="inst" style="position:relative">
+      <div class="inst-dot" style="background:${item.color}"></div>
+      <div class="inst-name">${item.name}</div>
+      <div class="inst-pct">${m}%</div>
+      <div class="inst-bar-wrap">
+        <div class="inst-bar" style="width:${m}%;background:${item.color}55"></div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('resultScreen').classList.add('visible');
+}
+
+function setGauge(ax,val){
+  document.getElementById('gb-'+ax).style.width=val+'%';
+  document.getElementById('gp-'+ax).textContent=val;
+}
+
+function animCount(id,from,to,dur){
+  const el=document.getElementById(id);
+  const start=performance.now();
+  function step(now){
+    const t=Math.min((now-start)/dur,1);
+    const ease=1-Math.pow(1-t,3);
+    el.textContent=Math.round(from+(to-from)*ease);
+    if(t<1)requestAnimationFrame(step);
+  }
+  requestAnimationFrame(step);
+}
+
+function emojiSvg(e){
+  return `<text y="28" font-size="28" text-anchor="middle" x="18">${e}</text>`;
+}
+
+function restart(){
+  cur=0;
+  Object.keys(scores).forEach(k=>scores[k]=0);
+  Object.keys(ans).forEach(k=>delete ans[k]);
+  document.getElementById('resultScreen').classList.remove('visible');
+  document.getElementById('progFill').style.width='0%';
+  document.getElementById('ringCircle').style.strokeDashoffset=289;
+  loadQ(0);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,33 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+body {
+  @apply bg-gradient-to-br from-slate-50 to-slate-100 min-h-screen font-sans;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+/* Swipe card animations */
+.card-enter {
+  animation: slideIn 0.3s ease-out;
+}
+
+.card-exit {
+  animation: slideOut 0.3s ease-in;
+}
+
+/* Touch optimization */
+@media (hover: none) and (pointer: coarse) {
+  button {
+    @apply min-h-[44px];
+  }
+}
